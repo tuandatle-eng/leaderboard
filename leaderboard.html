@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Điểm Thưởng Account Training - Realtime</title>
+    <style>
+        /* CSS: Thiết kế giao diện */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #007bff;
+            margin-bottom: 30px;
+            font-weight: 600;
+        }
+
+        .user-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .user-card {
+            background-color: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .user-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .avatar {
+            font-size: 50px;
+            margin-bottom: 10px;
+            display: block;
+            line-height: 1;
+            /* Animation nhẹ cho avatar */
+            animation: bounce 1s infinite alternate; 
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-3px); }
+        }
+
+        .name {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #495057;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .score-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+            font-weight: 500;
+            margin-top: 10px;
+        }
+
+        .score {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: #28a745; 
+            line-height: 1;
+        }
+        
+        .score.zero {
+            color: #dc3545; 
+        }
+        
+        .loading-message {
+            grid-column: 1 / -1; 
+            text-align: center;
+            padding: 50px;
+            font-size: 1.2rem;
+            color: #007bff;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>BẢNG XẾP HẠNG ĐIỂM THƯỞNG ACCOUNT TRAINING</h1>
+        <div id="userGrid" class="user-grid">
+             <div class="loading-message">Đang tải dữ liệu từ Google Sheets...</div>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript: Dữ liệu và logic hiển thị
+
+        // 4. Avt thú vật dễ thương: Dùng Emoji
+        const cuteAnimalAvatars = [
+            '🐼', '🐱', '🐶', '🦊', '🐻', '🐰', '🦁', '🐯', '🐸', 
+            '🐨', '🐒', '🐹', '🐧', '🦉', '🦋', '🐳', '🐘', '🦄'
+        ];
+
+        // Hàm lấy ngẫu nhiên một avatar
+        function getRandomAvatar() {
+            const randomIndex = Math.floor(Math.random() * cuteAnimalAvatars.length);
+            return cuteAnimalAvatars[randomIndex];
+        }
+
+        // Hàm tạo thẻ card cho mỗi người dùng
+        function createCard(user) {
+            const card = document.createElement('div');
+            card.className = 'user-card';
+
+            const avatar = document.createElement('span');
+            avatar.className = 'avatar';
+            avatar.textContent = getRandomAvatar(); 
+
+            const name = document.createElement('div');
+            name.className = 'name';
+            name.textContent = user.name;
+
+            const scoreLabel = document.createElement('div');
+            scoreLabel.className = 'score-label';
+            scoreLabel.textContent = 'ĐIỂM THƯỞNG HIỆN CÓ';
+
+            const score = document.createElement('div');
+            score.className = user.score == 0 ? 'score zero' : 'score'; 
+            score.textContent = user.score.toLocaleString('vi-VN'); 
+
+            card.appendChild(avatar);
+            card.appendChild(name);
+            card.appendChild(scoreLabel);
+            card.appendChild(score);
+
+            return card;
+        }
+
+        const userGrid = document.getElementById('userGrid');
+
+        // BẮT ĐẦU KẾT NỐI VỚI GOOGLE APPS SCRIPT CỦA BẠN TẠI ĐÂY
+        // ******************************************************************
+        // THAY THẾ CHÍNH XÁC ĐƯỜNG LINK WEB APP URL BẠN ĐÃ TRIỂN KHAI VÀO ĐÂY:
+        // ******************************************************************
+        const API_URL = 'https://script.google.com/a/macros/pmax.com.vn/s/AKfycbz5HjjdrHLpxRGQhPDzm9jieZsfAp8xi3VTrRoLahKAkTL5lalfaDyQB57a2SoXxFA/exec'; 
+
+        // HÀM TẢI DỮ LIỆU CHÍNH
+        function loadLeaderboardData() {
+            fetch(API_URL)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`Lỗi HTTP: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(userData => {
+                    // Xóa toàn bộ nội dung hiện tại của grid
+                    userGrid.innerHTML = ''; 
+                    
+                    // Render dữ liệu mới
+                    userData.forEach(user => {
+                        // Tạo card
+                        const card = createCard(user);
+                        // Thêm vào grid
+                        userGrid.appendChild(card);
+                    });
+                })
+                .catch(error => {
+                    console.error('Lỗi khi tải dữ liệu từ Google Sheet:', error);
+                    // Hiển thị thông báo lỗi (chỉ khi không tải được dữ liệu)
+                    userGrid.innerHTML = `<div class="loading-message" style="color: #dc3545;">Lỗi tải dữ liệu. Vui lòng kiểm tra Apps Script: ${error.message}</div>`;
+                });
+        }
+
+        // 1. Gọi hàm tải dữ liệu lần đầu tiên
+        loadLeaderboardData();
+
+        // 2. Thiết lập tự động cập nhật (Polling)
+        // Gọi lại hàm loadLeaderboardData sau mỗi 10,000 miligiây (10 giây)
+        setInterval(loadLeaderboardData, 10000); 
+
+    </script>
+</body>
+</html>
